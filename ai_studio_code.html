@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Background Changer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #283548;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .app-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      min-height: 0;
+    }
+
+    @media (max-width: 900px) {
+      .app-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #314056;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .mode-btn {
+      padding: 8px 6px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .control-box {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="color"] {
+      width: 44px;
+      height: 30px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.86rem;
+    }
+
+    .swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+
+    .swatch:hover { transform: scale(1.1); }
+
+    .stage {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 440px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 48px 32px;
+      text-align: center;
+      max-width: 460px;
+      width: 100%;
+      background: rgba(30, 41, 59, 0.5);
+      transition: 0.2s ease;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.12);
+    }
+
+    .dropzone h2 { font-size: 1.2rem; margin-bottom: 8px; }
+    .dropzone p { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+
+    .canvas-wrapper {
+      position: relative;
+      display: none;
+      max-width: 100%;
+      max-height: 75vh;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      /* Checkerboard for transparent backgrounds */
+      background-image:
+        linear-gradient(45deg, #273244 25%, transparent 25%),
+        linear-gradient(-45deg, #273244 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #273244 75%),
+        linear-gradient(-45deg, transparent 75%, #273244 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #1a2230;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 75vh;
+      width: auto;
+      height: auto;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas:active { cursor: grabbing; }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 20;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .progress-track {
+      width: 240px;
+      height: 8px;
+      background: var(--panel-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>✨ Photo Background Changer</h1>
+    <div class="header-actions">
+      <button class="btn" id="changePhotoBtn" disabled>Upload New Photo</button>
+      <button class="btn" id="compareBtn" disabled>Hold to Compare</button>
+      <button class="btn btn-primary" id="downloadPngBtn" disabled>Download PNG</button>
+      <button class="btn" id="downloadJpgBtn" disabled>Download JPG</button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <!-- Controls Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="section-title">AI Model Quality</div>
+        <div class="control-box">
+          <div class="row">
+            <span>Precision</span>
+            <select id="modelSelect">
+              <option value="isnet_quint8">Fast (~40 MB)</option>
+              <option value="isnet_fp16" selected>Balanced (~80 MB)</option>
+              <option value="isnet">High Quality (~180 MB)</option>
+            </select>
+          </div>
+          <small style="color: var(--muted); font-size: 0.76rem;">
+            First run downloads the AI model to your browser cache.
+          </small>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Background Type</div>
+        <div class="mode-grid" id="modeButtons">
+          <button class="mode-btn active" data-mode="color">Solid Color</button>
+          <button class="mode-btn" data-mode="gradient">Gradient</button>
+          <button class="mode-btn" data-mode="image">Custom Image</button>
+          <button class="mode-btn" data-mode="blur">Blur Original</button>
+          <button class="mode-btn" data-mode="transparent">Transparent</button>
+        </div>
+      </div>
+
+      <!-- Solid Color Controls -->
+      <div class="control-box" id="colorControls">
+        <div class="row">
+          <span>Pick Color</span>
+          <input type="color" id="bgColorPicker" value="#3b82f6" />
+        </div>
+        <div class="swatches" id="colorSwatches">
+          <div class="swatch" style="background:#ffffff" data-color="#ffffff" title="White"></div>
+          <div class="swatch" style="background:#000000" data-color="#000000" title="Black"></div>
+          <div class="swatch" style="background:#e2e8f0" data-color="#e2e8f0" title="Studio Gray"></div>
+          <div class="swatch" style="background:#2563eb" data-color="#2563eb" title="Passport Blue"></div>
+          <div class="swatch" style="background:#ec4899" data-color="#ec4899" title="Pink"></div>
+          <div class="swatch" style="background:#10b981" data-color="#10b981" title="Emerald"></div>
+          <div class="swatch" style="background:#f59e0b" data-color="#f59e0b" title="Warm Amber"></div>
+        </div>
+      </div>
+
+      <!-- Gradient Controls -->
+      <div class="control-box hidden" id="gradientControls">
+        <div class="row">
+          <span>Color 1</span>
+          <input type="color" id="gradColor1" value="#6366f1" />
+        </div>
+        <div class="row">
+          <span>Color 2</span>
+          <input type="color" id="gradColor2" value="#ec4899" />
+        </div>
+        <div>
+          <div class="row"><span>Angle</span><span id="gradAngleVal">135°</span></div>
+          <input type="range" id="gradAngle" min="0" max="360" value="135" />
+        </div>
+      </div>
+
+      <!-- Blur Original Controls -->
+      <div class="control-box hidden" id="blurControls">
+        <div class="row"><span>Background Blur</span><span id="blurVal">18 px</span></div>
+        <input type="range" id="blurRange" min="2" max="50" value="18" />
+      </div>
+
+      <!-- Custom Image Controls -->
+      <div class="control-box hidden" id="imageControls">
+        <button class="btn btn-primary" id="uploadBgBtn">Choose Background Image</button>
+        <div class="row">
+          <span>Fit Mode</span>
+          <select id="bgFitSelect">
+            <option value="cover">Cover (Fill)</option>
+            <option value="contain">Contain (Fit)</option>
+            <option value="stretch">Stretch</option>
+          </select>
+        </div>
+        <div>
+          <div class="row"><span>Bg Blur</span><span id="bgImgBlurVal">0 px</span></div>
+          <input type="range" id="bgImgBlurRange" min="0" max="35" value="0" />
+        </div>
+      </div>
+
+      <!-- Subject Adjustments -->
+      <div>
+        <div class="section-title">Subject Adjustments</div>
+        <div class="control-box">
+          <div>
+            <div class="row"><span>Scale</span><span id="fgScaleVal">100%</span></div>
+            <input type="range" id="fgScaleRange" min="30" max="200" value="100" />
+          </div>
+          <div>
+            <div class="row"><span>Drop Shadow</span><span id="fgShadowVal">0 px</span></div>
+            <input type="range" id="fgShadowRange" min="0" max="60" value="0" />
+          </div>
+          <button class="btn" id="resetPosBtn">Reset Position & Scale</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Canvas Stage -->
+    <main class="stage">
+      <div class="dropzone" id="dropZone">
+        <h2>Drop a photo here</h2>
+        <p>Supports JPG, PNG, WebP — or paste an image with Ctrl+V / Cmd+V</p>
+        <button class="btn btn-primary" id="uploadBtn">Select Photo</button>
+      </div>
+
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <canvas id="editorCanvas"></canvas>
+        <div class="loading-overlay" id="loadingOverlay">
+          <div id="loadingText">Preparing AI model...</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressBarFill"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hint hidden" id="canvasHint">Tip: Drag the subject on the canvas to reposition it.</div>
+    </main>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="photoInput" accept="image/*" class="hidden" />
+  <input type="file" id="bgImageInput" accept="image/*" class="hidden" />
+
+  <script type="module">
+    let removeBackgroundFn = null;
+
+    async function getRemoveBackground() {
+      if (removeBackgroundFn) return removeBackgroundFn;
+      try {
+        const mod = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
+        removeBackgroundFn = mod.removeBackground || mod.default;
+      } catch {
+        const mod = await import("https://esm.sh/@imgly/background-removal@1.7.0");
+        removeBackgroundFn = mod.removeBackground || mod.default;
+      }
+      return removeBackgroundFn;
+    }
+
+    // DOM Elements
+    const photoInput = document.getElementById("photoInput");
+    const bgImageInput = document.getElementById("bgImageInput");
+    const dropZone = document.getElementById("dropZone");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const changePhotoBtn = document.getElementById("changePhotoBtn");
+    const compareBtn = document.getElementById("compareBtn");
+    const downloadPngBtn = document.getElementById("downloadPngBtn");
+    const downloadJpgBtn = document.getElementById("downloadJpgBtn");
+
+    const canvasWrapper = document.getElementById("canvasWrapper");
+    const canvas = document.getElementById("editorCanvas");
+    const ctx = canvas.getContext("2d");
+    const canvasHint = document.getElementById("canvasHint");
+
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const loadingText = document.getElementById("loadingText");
+    const progressBarFill = document.getElementById("progressBarFill");
+    const modelSelect = document.getElementById("modelSelect");
+
+    // Mode Controls
+    const modeButtons = document.querySelectorAll(".mode-btn");
+    const colorControls = document.getElementById("colorControls");
+    const gradientControls = document.getElementById("gradientControls");
+    const blurControls = document.getElementById("blurControls");
+    const imageControls = document.getElementById("imageControls");
+
+    const bgColorPicker = document.getElementById("bgColorPicker");
+    const colorSwatches = document.querySelectorAll(".swatch");
+    const gradColor1 = document.getElementById("gradColor1");
+    const gradColor2 = document.getElementById("gradColor2");
+    const gradAngle = document.getElementById("gradAngle");
+    const gradAngleVal = document.getElementById("gradAngleVal");
+    const blurRange = document.getElementById("blurRange");
+    const blurVal = document.getElementById("blurVal");
+    const uploadBgBtn = document.getElementById("uploadBgBtn");
+    const bgFitSelect = document.getElementById("bgFitSelect");
+    const bgImgBlurRange = document.getElementById("bgImgBlurRange");
+    const bgImgBlurVal = document.getElementById("bgImgBlurVal");
+
+    // Subject Controls
+    const fgScaleRange = document.getElementById("fgScaleRange");
+    const fgScaleVal = document.getElementById("fgScaleVal");
+    const fgShadowRange = document.getElementById("fgShadowRange");
+    const fgShadowVal = document.getElementById("fgShadowVal");
+    const resetPosBtn = document.getElementById("resetPosBtn");
+
+    // App State
+    let currentFile = null;
+    let origImg = null;
+    let fgImg = null;
+    let bgImg = null;
+    let origUrl = null;
+    let fgUrl = null;
+    let bgUrl = null;
+
+    let bgMode = "color";
+    let fgX = 0;
+    let fgY = 0;
+    let fgScale = 1;
+    let fgShadow = 0;
+    let showOriginal = false;
+
+    // Upload Triggers
+    uploadBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      photoInput.click();
+    });
+    dropZone.addEventListener("click", () => photoInput.click());
+    changePhotoBtn.addEventListener("click", () => photoInput.click());
+
+    photoInput.addEventListener("change", (e) => {
+      if (e.target.files[0]) handlePhotoUpload(e.target.files[0]);
+      photoInput.value = "";
+    });
+
+    // Drag & Drop
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith("image/")) handlePhotoUpload(file);
+    });
+
+    // Clipboard Paste
+    window.addEventListener("paste", (e) => {
+      const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+      if (item) handlePhotoUpload(item.getAsFile());
+    });
+
+    // Load HTMLImageElement helper
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    async function handlePhotoUpload(file) {
+      currentFile = file;
+      if (origUrl) URL.revokeObjectURL(origUrl);
+      origUrl = URL.createObjectURL(file);
+      origImg = await loadImage(origUrl);
+
+      canvas.width = origImg.naturalWidth;
+      canvas.height = origImg.naturalHeight;
+
+      dropZone.classList.add("hidden");
+      canvasWrapper.style.display = "block";
+      canvasHint.classList.remove("hidden");
+
+      // Show original temporarily while processing
+      fgImg = null;
+      fgX = 0;
+      fgY = 0;
+      fgScale = 1;
+      fgScaleRange.value = 100;
+      fgScaleVal.textContent = "100%";
+      renderCanvas();
+
+      await processForeground();
+    }
+
+    async function processForeground() {
+      if (!currentFile) return;
+
+      setLoading(true, "Loading AI segmentation model...", 10);
+      setActionButtons(false);
+
+      try {
+        const removeBackground = await getRemoveBackground();
+        const blob = await removeBackground(currentFile, {
+          model: modelSelect.value,
+          progress: (key, current, total) => {
+            if (total > 0) {
+              const pct = Math.min(99, Math.round((current / total) * 100));
+              const label = key.includes("fetch") ? "Downloading AI model" : "Removing background";
+              setLoading(true, `${label}... ${pct}%`, pct);
+            }
+          }
+        });
+
+        if (fgUrl) URL.revokeObjectURL(fgUrl);
+        fgUrl = URL.createObjectURL(blob);
+        fgImg = await loadImage(fgUrl);
+
+        setLoading(false);
+        setActionButtons(true);
+        renderCanvas();
+      } catch (err) {
+        console.error(err);
+        setLoading(true, "Error processing image. Check console or run via a local server.", 0);
+        setTimeout(() => setLoading(false), 3000);
+        setActionButtons(true);
+      }
+    }
+
+    function setLoading(show, text = "", pct = 0) {
+      loadingOverlay.style.display = show ? "flex" : "none";
+      loadingText.textContent = text;
+      progressBarFill.style.width = `${pct}%`;
+    }
+
+    function setActionButtons(enabled) {
+      changePhotoBtn.disabled = !enabled;
+      compareBtn.disabled = !enabled || !fgImg;
+      downloadPngBtn.disabled = !enabled || !fgImg;
+      downloadJpgBtn.disabled = !enabled || !fgImg;
+    }
+
+    modelSelect.addEventListener("change", () => {
+      if (currentFile) processForeground();
+    });
+
+    // Mode Switching
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        bgMode = btn.dataset.mode;
+
+        colorControls.classList.toggle("hidden", bgMode !== "color");
+        gradientControls.classList.toggle("hidden", bgMode !== "gradient");
+        blurControls.classList.toggle("hidden", bgMode !== "blur");
+        imageControls.classList.toggle("hidden", bgMode !== "image");
+        renderCanvas();
+      });
+    });
+
+    // Background Control Listeners
+    bgColorPicker.addEventListener("input", renderCanvas);
+    colorSwatches.forEach((sw) => {
+      sw.addEventListener("click", () => {
+        bgColorPicker.value = sw.dataset.color;
+        renderCanvas();
+      });
+    });
+
+    gradColor1.addEventListener("input", renderCanvas);
+    gradColor2.addEventListener("input", renderCanvas);
+    gradAngle.addEventListener("input", () => {
+      gradAngleVal.textContent = `${gradAngle.value}°`;
+      renderCanvas();
+    });
+
+    blurRange.addEventListener("input", () => {
+      blurVal.textContent = `${blurRange.value} px`;
+      renderCanvas();
+    });
+
+    uploadBgBtn.addEventListener("click", () => bgImageInput.click());
+    bgImageInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (bgUrl) URL.revokeObjectURL(bgUrl);
+      bgUrl = URL.createObjectURL(file);
+      bgImg = await loadImage(bgUrl);
+      bgImageInput.value = "";
+      renderCanvas();
+    });
+
+    bgFitSelect.addEventListener("change", renderCanvas);
+    bgImgBlurRange.addEventListener("input", () => {
+      bgImgBlurVal.textContent = `${bgImgBlurRange.value} px`;
+      renderCanvas();
+    });
+
+    // Subject Control Listeners
+    fgScaleRange.addEventListener("input", () => {
+      fgScale = Number(fgScaleRange.value) / 100;
+      fgScaleVal.textContent = `${fgScaleRange.value}%`;
+      renderCanvas();
+    });
+
+    fgShadowRange.addEventListener("input", () => {
+      fgShadow = Number(fgShadowRange.value);
+      fgShadowVal.textContent = `${fgShadow} px`;
+      renderCanvas();
+    });
+
+    resetPosBtn.addEventListener("click", () => {
+      fgX = 0;
+      fgY = 0;
+      fgScale = 1;
+      fgScaleRange.value = 100;
+      fgScaleVal.textContent = "100%";
+      renderCanvas();
+    });
+
+    // Drag to reposition subject on canvas
+    let isDragging = false;
+    let lastClientX = 0;
+    let lastClientY = 0;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!fgImg) return;
+      isDragging = true;
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      fgX += (e.clientX - lastClientX) * scaleX;
+      fgY += (e.clientY - lastClientY) * scaleY;
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      renderCanvas();
+    });
+
+    canvas.addEventListener("pointerup", () => { isDragging = false; });
+    canvas.addEventListener("pointercancel", () => { isDragging = false; });
+
+    // Hold to Compare Original
+    const startCompare = () => { showOriginal = true; renderCanvas(); };
+    const endCompare = () => { showOriginal = false; renderCanvas(); };
+    compareBtn.addEventListener("mousedown", startCompare);
+    compareBtn.addEventListener("mouseup", endCompare);
+    compareBtn.addEventListener("mouseleave", endCompare);
+    compareBtn.addEventListener("touchstart", (e) => { e.preventDefault(); startCompare(); });
+    compareBtn.addEventListener("touchend", endCompare);
+
+    // Draw Blurred Image helper (prevents transparent edge bleeding)
+    function drawImageWithFit(targetCtx, img, w, h, fit, blurPx) {
+      targetCtx.save();
+      if (blurPx > 0) targetCtx.filter = `blur(${blurPx}px)`;
+
+      const pad = blurPx > 0 ? blurPx * 2 : 0;
+      const imgRatio = img.naturalWidth / img.naturalHeight;
+      const canvasRatio = w / h;
+      let dw = w, dh = h, dx = 0, dy = 0;
+
+      if (fit === "cover") {
+        if (imgRatio > canvasRatio) {
+          dh = h;
+          dw = h * imgRatio;
+          dx = (w - dw) / 2;
+        } else {
+          dw = w;
+          dh = w / imgRatio;
+          dy = (h - dh) / 2;
+        }
+      } else if (fit === "contain") {
+        if (imgRatio > canvasRatio) {
+          dw = w;
+          dh = w / imgRatio;
+          dy = (h - dh) / 2;
+        } else {
+          dh = h;
+          dw = h * imgRatio;
+          dx = (w - dw) / 2;
+        }
+      }
+
+      targetCtx.drawImage(img, dx - pad, dy - pad, dw + pad * 2, dh + pad * 2);
+      targetCtx.restore();
+    }
+
+    function renderCanvas(targetCtx = ctx, w = canvas.width, h = canvas.height) {
+      if (!origImg) return;
+      targetCtx.clearRect(0, 0, w, h);
+
+      if (showOriginal || !fgImg) {
+        targetCtx.drawImage(origImg, 0, 0, w, h);
+        return;
+      }
+
+      // 1. Draw Background
+      if (bgMode === "color") {
+        targetCtx.fillStyle = bgColorPicker.value;
+        targetCtx.fillRect(0, 0, w, h);
+      } else if (bgMode === "gradient") {
+        const rad = (Number(gradAngle.value) * Math.PI) / 180;
+        const cx = w / 2, cy = h / 2;
+        const len = Math.hypot(w, h) / 2;
+        const grad = targetCtx.createLinearGradient(
+          cx - Math.cos(rad) * len,
+          cy - Math.sin(rad) * len,
+          cx + Math.cos(rad) * len,
+          cy + Math.sin(rad) * len
+        );
+        grad.addColorStop(0, gradColor1.value);
+        grad.addColorStop(1, gradColor2.value);
+        targetCtx.fillStyle = grad;
+        targetCtx.fillRect(0, 0, w, h);
+      } else if (bgMode === "blur") {
+        drawImageWithFit(targetCtx, origImg, w, h, "cover", Number(blurRange.value));
+      } else if (bgMode === "image" && bgImg) {
+        drawImageWithFit(targetCtx, bgImg, w, h, bgFitSelect.value, Number(bgImgBlurRange.value));
+      }
+
+      // 2. Draw Foreground Subject
+      targetCtx.save();
+      if (fgShadow > 0) {
+        targetCtx.shadowColor = "rgba(0, 0, 0, 0.45)";
+        targetCtx.shadowBlur = fgShadow;
+        targetCtx.shadowOffsetY = fgShadow * 0.25;
+      }
+      targetCtx.translate(w / 2 + fgX, h / 2 + fgY);
+      targetCtx.scale(fgScale, fgScale);
+      targetCtx.drawImage(fgImg, -w / 2, -h / 2, w, h);
+      targetCtx.restore();
+    }
+
+    // Export Image
+    function downloadResult(type) {
+      if (!fgImg) return;
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      const eCtx = exportCanvas.getContext("2d");
+
+      // JPEG has no transparency; fill white if transparent mode is active
+      if (type === "image/jpeg" && bgMode === "transparent") {
+        eCtx.fillStyle = "#ffffff";
+        eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+        eCtx.save();
+        eCtx.translate(exportCanvas.width / 2 + fgX, exportCanvas.height / 2 + fgY);
+        eCtx.scale(fgScale, fgScale);
+        eCtx.drawImage(fgImg, -exportCanvas.width / 2, -exportCanvas.height / 2);
+        eCtx.restore();
+      } else {
+        renderCanvas(eCtx, exportCanvas.width, exportCanvas.height);
+      }
+
+      const ext = type === "image/png" ? "png" : "jpg";
+      const link = document.createElement("a");
+      link.download = `edited-photo.${ext}`;
+      link.href = exportCanvas.toDataURL(type, 0.94);
+      link.click();
+    }
+
+    downloadPngBtn.addEventListener("click", () => downloadResult("image/png"));
+    downloadJpgBtn.addEventListener("click", () => downloadResult("image/jpeg"));
+  </script>
+</body>
+</html>
